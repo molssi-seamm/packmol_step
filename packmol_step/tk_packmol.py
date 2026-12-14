@@ -3,6 +3,7 @@
 """The graphical part of a Packmol step"""
 
 import logging
+import re
 import tkinter as tk
 import tkinter.ttk as ttk
 
@@ -11,6 +12,26 @@ import seamm
 import seamm_widgets as sw
 
 logger = logging.getLogger(__name__)
+
+# The charge in a bracket atom of SMILES, e.g. [Na+], [O-], [Fe+3], [Mg++]
+_bracket_atom = re.compile(r"\[[^\]]*\]")
+_charge = re.compile(r"(\++|-+)(\d*)\]$")
+
+
+def smiles_charge(smiles):
+    """The total charge of a SMILES string, from its bracket atoms; None if there is
+    no SMILES yet."""
+    smiles = smiles.strip()
+    if smiles == "" or smiles.startswith("$"):
+        return None
+    total = 0
+    for atom in _bracket_atom.findall(smiles):
+        match = _charge.search(atom)
+        if match:
+            signs, digits = match.groups()
+            n = int(digits) if digits else len(signs)
+            total += n if signs[0] == "+" else -n
+    return total
 
 
 class TkPackmol(seamm.TkNode):
@@ -284,11 +305,18 @@ class TkPackmol(seamm.TkNode):
                     takefocus=True,
                 )
                 widgets["source"].set(data["source"])
+                widgets["source"].bind(
+                    "<<ComboboxSelected>>", lambda event: self.reset_molecules()
+                )
 
             if "definition" not in widgets:
                 # the SMILES ot system/configuration
                 widgets["definition"] = ttk.Entry(frame, width=20, takefocus=True)
                 widgets["definition"].insert("end", data["definition"])
+                # Whether it has a charge decides if it can neutralize the rest
+                widgets["definition"].bind(
+                    "<FocusOut>", lambda event: self.reset_molecules()
+                )
 
             if "count" not in widgets:
                 # The count for the stoichiometry
@@ -307,24 +335,38 @@ class TkPackmol(seamm.TkNode):
                 )
                 widgets["measure"].bind(
                     "<<ComboboxSelected>>",
-                    lambda event, data=data: data.update(
-                        measure=data["widgets"]["measure"].get()
-                    ),
+                    lambda event, data=data: self._measure_changed(data),
                 )
             # Show the measure chosen if it is possible here, but remember it, so
-            # that looking at other dimensions does not lose it.
-            widgets["measure"].config(values=measures)
+            # that looking at other dimensions does not lose it. Only one molecule
+            # can neutralize the rest, and only one with a charge.
+            allowed = list(measures)
+            if "to neutralize" in allowed:
+                others = any(
+                    other is not data
+                    and other.get("measure") == "to neutralize"
+                    and other.get("component", "fluid") != "solute"
+                    for other in self._molecule_data
+                )
+                if others or (
+                    widgets["source"].get() == "SMILES"
+                    and smiles_charge(widgets["definition"].get()) == 0
+                ):
+                    allowed.remove("to neutralize")
+            widgets["measure"].config(values=allowed)
             measure = data.get("measure", "proportion")
-            widgets["measure"].set(measure if measure in measures else "proportion")
+            widgets["measure"].set(measure if measure in allowed else "proportion")
 
             self.logger.debug("  widgets: " + str(widgets))
             widgets["remove"].grid(row=row, column=0, sticky=tk.W)
             widgets["component"].grid(row=row, column=1, stick=tk.EW)
             widgets["source"].grid(row=row, column=2, stick=tk.EW)
             widgets["definition"].grid(row=row, column=3, stick=tk.EW)
-            # There is always one solute, so it has no amount
+            # There is always one solute, so it has no amount; nor has the ion
+            # that neutralizes the rest, whose number follows from the charges.
             if widgets["component"].get() != "solute":
-                widgets["count"].grid(row=row, column=4, stick=tk.EW)
+                if widgets["measure"].get() != "to neutralize":
+                    widgets["count"].grid(row=row, column=4, stick=tk.EW)
                 widgets["measure"].grid(row=row, column=5, stick=tk.EW)
 
             row += 1
@@ -343,6 +385,12 @@ class TkPackmol(seamm.TkNode):
         self._add_molecule.grid(row=row, column=0, columnspan=3, sticky=tk.W)
 
         frame.grid_columnconfigure(3, weight=1)
+
+    def _measure_changed(self, data):
+        """Remember the measure chosen for a molecule, and lay out the table again:
+        the amount and the other molecules' choices depend on it."""
+        data["measure"] = data["widgets"]["measure"].get()
+        self.reset_molecules()
 
     def right_click(self, event):
         """Probably need to add our dialog..."""

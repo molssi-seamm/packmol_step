@@ -4,11 +4,11 @@ output packmol.pdb
 filetype pdb
 connect yes
 structure input_1.pdb
-   inside cube 0.0 0.0 0.0 21.5503
-   fixed 10.7288 10.7517 10.6475 0.0 0.0 0.0
+   inside cube 0.0 0.0 0.0 21.4883
+   fixed 10.6978 10.7207 10.6165 0.0 0.0 0.0
    number 1
 end structure
 structure input_2.pdb
-   inside cube 0.0 0.0 0.0 21.5503
+   inside cube 0.0 0.0 0.0 21.4883
    number 326
 end structure

@@ -13,13 +13,13 @@
     the molecule. The number of molecules of the fluid will be obtained  by
     using the density 1.0 g/ml.
 
-Created a spherical region with a diameter of 29.0554 Å with the solute and 421 solvent molecules
+Created a spherical region with a diameter of 29.0554 Å with the solute and 424 solvent molecules
 
     +-------------+------------------+-------------+----------+-----------+----------------+
     |  Component  | Structure        |   Requested |   Number |    Actual |   Molarity (M) |
     |-------------+------------------+-------------+----------+-----------+----------------|
-    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.1293 |
-    |    fluid    | O                |   100.000 % |      421 | 100.000 % |        54.4318 |
+    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.1310 |
+    |    fluid    | O                |   100.000 % |      424 | 100.000 % |        55.5550 |
     +-------------+------------------+-------------+----------+-----------+----------------+
 
-There are a total of 1285 atoms in the cell giving a density of 1.0005 g/ml.
+There are a total of 1294 atoms in the cell giving a density of 1.0075 g/ml. The fluid fills the 12673.4 Å^3 outside the solute, whose solvent-excluded volume is 170.0 Å^3, with a density of 1.0008 g/ml; the molarities are per liter of it.

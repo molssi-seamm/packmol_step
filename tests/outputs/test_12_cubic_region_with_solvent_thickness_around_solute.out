@@ -13,13 +13,13 @@
     the molecule. The number of molecules of the fluid will be obtained  by
     using the density 1.0 g/ml.
 
-Created a cubic region 29.0486 Å on a side with the solute and 811 solvent molecules
+Created a cubic region 29.0486 Å on a side with the solute and 814 solvent molecules
 
     +-------------+------------------+-------------+----------+-----------+----------------+
     |  Component  | Structure        |   Requested |   Number |    Actual |   Molarity (M) |
     |-------------+------------------+-------------+----------+-----------+----------------|
-    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.0677 |
-    |    fluid    | O                |   100.000 % |      811 | 100.000 % |        54.9408 |
+    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.0682 |
+    |    fluid    | O                |   100.000 % |      814 | 100.000 % |        55.5292 |
     +-------------+------------------+-------------+----------+-----------+----------------+
 
-There are a total of 2455 atoms in the cell giving a density of 1.0002 g/ml.
+There are a total of 2464 atoms in the cell giving a density of 1.0039 g/ml. The fluid fills the 24341.8 Å^3 outside the solute, whose solvent-excluded volume is 170.0 Å^3, with a density of 1.0004 g/ml; the molarities are per liter of it.

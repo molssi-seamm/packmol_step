@@ -3,6 +3,7 @@
 """A step for building fluids with Packmol in a SEAMM flowchart"""
 
 import configparser
+import functools
 import importlib
 import logging
 import math
@@ -183,7 +184,11 @@ class Packmol(seamm.Node):
             "Structure": [],
             "Amount": [],
         }
-        units = {"molality (mol/kg)": " mol/kg", "molarity (mol/L)": " M"}
+        units = {
+            "molality (mol/kg)": " mol/kg",
+            "molarity (mol/L)": " M",
+            "number": " molecules",
+        }
         context = seamm.flowchart_variables
         for molecule in self.parameters["molecules"].value:
             component = molecule["component"]
@@ -218,6 +223,8 @@ class Packmol(seamm.Node):
             table["Structure"].append(definition)
             if molecule["component"] == "solute":
                 table["Amount"].append("")
+            elif measure == "to neutralize":
+                table["Amount"].append("to neutralize")
             else:
                 table["Amount"].append(f"{count}{units.get(measure, '')}")
 
@@ -494,7 +501,11 @@ class Packmol(seamm.Node):
             for molecule in molecules:
                 if molecule["type"] == "solute":
                     n = 1
-                elif molecule["measure"] == "molarity (mol/L)":
+                elif molecule["measure"] in (
+                    "molarity (mol/L)",
+                    "number",
+                    "to neutralize",
+                ):
                     n = int(round(molecule["fixed"]))
                 else:
                     n = int(round(n_copies * molecule["ratio"]))
@@ -537,10 +548,6 @@ class Packmol(seamm.Node):
             definition = molecule["definition"]
             if is_expr(definition):
                 definition = context.value(definition)
-            count = molecule["count"]
-            if is_expr(count):
-                count = context.value(count)
-            count = float(count)
             measure = molecule.get("measure", "proportion")
             if is_expr(measure):
                 measure = context.value(measure)
@@ -551,6 +558,19 @@ class Packmol(seamm.Node):
                 raise RuntimeError(
                     f"The amount of '{definition}' is given as '{measure}', which "
                     f"is not one of {', '.join(measures)}."
+                )
+            if measure == "to neutralize":
+                # The number follows from the charges, whatever the count says
+                count = 1.0
+            else:
+                count = molecule["count"]
+                if is_expr(count):
+                    count = context.value(count)
+                count = float(count)
+            if measure == "number" and (count < 0 or count != int(count)):
+                raise RuntimeError(
+                    f"The number of '{definition}' must be a whole number, not "
+                    f"{count}."
                 )
 
             if count == 0:
@@ -624,6 +644,7 @@ class Packmol(seamm.Node):
                     "type": component,
                     "mass": tmp_mass,
                     "n_atoms": tmp_configuration.n_atoms,
+                    "charge": int(round(tmp_configuration.charge)),
                     "definition": definition,
                     "bonds": bonds,
                 }
@@ -639,6 +660,27 @@ class Packmol(seamm.Node):
                 "solvent, which sets the scale for the molecules given as "
                 "molalities or molarities."
             )
+        # Molecules given as a number, or to neutralize the rest, have a number that
+        # does not depend on the amount of solvent or the volume.
+        counted_measures = packmol_step.PackmolParameters.measures_counted
+        counted = [m for m in fluids if m["measure"] in counted_measures]
+        for molecule in counted:
+            molecule["fixed"] = int(molecule["count"])
+        neutralizers = [m for m in fluids if m["measure"] == "to neutralize"]
+        if len(neutralizers) > 1:
+            raise RuntimeError(
+                "Only one molecule can be added to neutralize the others, not "
+                f"{', '.join(m['definition'] for m in neutralizers)}."
+            )
+        neutralizer = neutralizers[0] if neutralizers else None
+        if neutralizer is not None:
+            if neutralizer["charge"] == 0:
+                raise RuntimeError(
+                    f"'{neutralizer['definition']}' has no charge, so it cannot "
+                    "neutralize the others."
+                )
+            neutralizer["fixed"] = 0
+
         avogadro = Q_(1, "N_A").to("1/mol").magnitude
         solvent_kg = fluid_mass.m_as("kg") if fluids else 0.0  # per copy
         for molecule in fluids:
@@ -655,16 +697,27 @@ class Packmol(seamm.Node):
             molalities) for the amount of fluid, and the numbers of the molecules
             given as molarities.
 
+            The fluid fills the region outside the solute, W = V - Vs, where Vs
+            is the solute's solvent-excluded volume: the density, the molarities and
+            the Ideal Gas Law are all for W. The molecules given as a number, or
+            to neutralize the rest, have their numbers already.
+
             With the volume (Å^3) known, the molarities give fixed numbers. Without
             it the volume follows from the density, and depends on the copies: with
-            x copies of mass M0 (kg), the solute's mass ms and the molarities c_i of
-            molecules of mass m_i, V = (x M0 + ms) / (rho - N_A sum(c_i m_i)), and
-            the molecule given as c_i numbers c_i N_A V.
+            x copies of mass M0 (kg), the mass mc of the counted molecules, and the
+            molarities c_i of molecules of mass m_i,
+            rho W = x M0 + mc + N_A sum(c_i m_i) W, so the molecule given as c_i
+            numbers c_i N_A W = gamma_i (x M0 + mc), with
+            gamma_i = c_i N_A / (rho - N_A sum(c_i m_i)).
             """
             M0 = fluid_mass.m_as("kg")
-            ms = solute_mass.m_as("kg") if have_solute else 0.0
+            # The mass of the molecules with a number already. The solute takes
+            # its volume out of the region, not its mass out of the fluid's.
+            ms = sum(m["fixed"] * m["mass"].m_as("kg") for m in counted)
+            counted_atoms = sum(m["fixed"] * m["n_atoms"] for m in counted)
+            counted_molecules = sum(m["fixed"] for m in counted)
             if volume is not None:
-                liters = volume * 1.0e-27
+                liters = (volume - solute_volume) * 1.0e-27
                 for m in molar:
                     m["fixed"] = m["count"] * avogadro * liters
             else:
@@ -683,6 +736,7 @@ class Packmol(seamm.Node):
                     m["gamma"] = m["count"] * avogadro / (rho - dissolved)
             if amount == "rounding this number of atoms":
                 target = P["approximate number of atoms"] - n_solute_atoms
+                target -= counted_atoms
                 if volume is not None:
                     target -= sum(m["fixed"] * m["n_atoms"] for m in molar)
                     x = target / n_fluid_atoms
@@ -690,7 +744,7 @@ class Packmol(seamm.Node):
                     per_mass = sum(m["gamma"] * m["n_atoms"] for m in molar)
                     x = (target - per_mass * ms) / (n_fluid_atoms + per_mass * M0)
             elif amount == "rounding this number of molecules":
-                target = P["approximate number of molecules"]
+                target = P["approximate number of molecules"] - counted_molecules
                 if volume is not None:
                     target -= sum(m["fixed"] for m in molar)
                     x = target / n_fluid_molecules
@@ -698,12 +752,17 @@ class Packmol(seamm.Node):
                     per_mass = sum(m["gamma"] for m in molar)
                     x = (target - per_mass * ms) / (n_fluid_molecules + per_mass * M0)
             elif amount == "using the density":
-                mass = (Q_(volume, "Å^3") * P["density"]).m_as("kg")
+                mass = (Q_(volume - solute_volume, "Å^3") * P["density"]).m_as("kg")
                 mass -= ms + sum(m["fixed"] * m["mass"].m_as("kg") for m in molar)
                 x = mass / M0
             elif amount == "using the Ideal Gas Law":
-                n = P["pressure"] * Q_(volume, "Å^3") / (P["temperature"] * ureg.k)
+                n = (
+                    P["pressure"]
+                    * Q_(volume - solute_volume, "Å^3")
+                    / (P["temperature"] * ureg.k)
+                )
                 n = n.m_as("dimensionless") - sum(m["fixed"] for m in molar)
+                n -= counted_molecules
                 x = n / n_fluid_molecules
             else:
                 raise RuntimeError(f"Do not recognize fluid amount '{amount}'")
@@ -716,6 +775,40 @@ class Packmol(seamm.Node):
                     "given as molarities already fill the region."
                 )
             return x
+
+        def solve(amount, volume=None):
+            """The copies of the solvent and whole numbers of all the molecules,
+            with as many of the neutralizing ion as cancel the charge of the rest.
+
+            The ions' number changes the volume only through their mass when the
+            volume comes from the density, so a few rounds settle it.
+            """
+            for _ in range(20):
+                n_copies = copies(amount, volume)
+                totals = round_copies(n_copies, molecules)
+                if neutralizer is None:
+                    return n_copies, totals
+                charge = sum(
+                    m["number"] * m["charge"] for m in molecules if m is not neutralizer
+                )
+                q = neutralizer["charge"]
+                if charge != 0 and charge * q > 0:
+                    raise RuntimeError(
+                        f"'{neutralizer['definition']}' has a charge of {q:+d}, the "
+                        f"same sign as the rest of the system, {charge:+d}, so it "
+                        "cannot neutralize it."
+                    )
+                if charge % q != 0:
+                    raise RuntimeError(
+                        f"'{neutralizer['definition']}' has a charge of {q:+d}, "
+                        f"which cannot neutralize a charge of {charge:+d} exactly."
+                    )
+                n = -charge // q
+                if n == neutralizer["fixed"]:
+                    neutralizer["neutralized"] = charge
+                    return n_copies, totals
+                neutralizer["fixed"] = n
+            raise RuntimeError("The number of neutralizing ions did not settle.")
 
         periodic = P["periodic"]
         shape = P["shape"]
@@ -731,8 +824,12 @@ class Packmol(seamm.Node):
 
         # Get information about the solute for placing it
         periodic_solute = False
+        solute_volume = 0.0  # Å^3, its solvent-excluded volume, which the fluid avoids
         if solute_configuration is not None:
             xyzs = solute_configuration.atoms.get_coordinates(fractionals=False)
+            solute_volume = solute_volume_of(
+                xyzs, solute_configuration.atoms.atomic_numbers
+            )
             if solute_configuration.periodicity == 3:
                 periodic_solute = True
                 periodic = True
@@ -887,10 +984,10 @@ class Packmol(seamm.Node):
                         fixed = f"   fixed {dx:.4f} {dy:.4f} {dz:.4f} 0.0 0.0 0.0"
         elif dimensions == "calculated from the density":
             density = P["density"]
-            n_copies = copies(amount)
-            n_atoms, n_molecules, mass = round_copies(n_copies, molecules)
-            volume = mass / density
-            volume = volume.to("Å^3").magnitude
+            n_copies, (n_atoms, n_molecules, mass) = solve(amount)
+            # The fluid at the density, and the solute's own volume
+            fluid = mass - solute_mass if have_solute else mass
+            volume = (fluid / density).to("Å^3").magnitude + solute_volume
 
             if shape == "cubic":
                 a = volume ** (1 / 3)
@@ -942,12 +1039,13 @@ class Packmol(seamm.Node):
         elif dimensions == "calculated using the Ideal Gas Law":
             temperature = P["temperature"]
             pressure = P["pressure"]
-            n_copies = copies(amount)
-            n_atoms, n_molecules, mass = round_copies(n_copies, molecules)
+            n_copies, (n_atoms, n_molecules, mass) = solve(amount)
 
             # PV = NRT
-            volume = n_molecules * temperature * ureg.k / pressure
-            volume = volume.to("Å^3").magnitude
+            # The gas, and the solute's own volume
+            n_gas = n_molecules - n_solute_molecules
+            volume = n_gas * temperature * ureg.k / pressure
+            volume = volume.to("Å^3").magnitude + solute_volume
             if shape == "cubic":
                 a = volume ** (1 / 3)
                 if solute_configuration is not None:
@@ -990,8 +1088,7 @@ class Packmol(seamm.Node):
             "calculated from the density",
             "calculated using the Ideal Gas Law",
         ):
-            n_copies = copies(amount, volume)
-            n_atoms, n_molecules, mass = round_copies(n_copies, molecules)
+            n_copies, (n_atoms, n_molecules, mass) = solve(amount, volume)
 
         # Prepare the input. For a periodic cell, Packmol's "pbc" option does not
         # keep the molecules apart across the faces of the cell: with water, dozens
@@ -1084,7 +1181,8 @@ class Packmol(seamm.Node):
         # Reprint table of molecules, with the requested and actual amounts: for the
         # solvent its composition (by number or mass), for the other molecules their
         # concentration.
-        liters = volume.to("L").magnitude
+        # Molarities are per liter of the region outside the solute
+        liters = (volume.m_as("Å^3") - solute_volume) * 1.0e-27
         avogadro = Q_(1, "N_A").to("1/mol").magnitude
         solvent = [
             m
@@ -1131,6 +1229,14 @@ class Packmol(seamm.Node):
                 actual = f"{molality:.4f} mol/kg"
                 molecule["molality"] = molality
                 molality = f"{molality:.4f}"
+            elif measure in counted_measures:
+                if measure == "number":
+                    requested = f"{int(molecule['count'])}"
+                else:
+                    requested = "to neutralize"
+                actual = f"{molecule['number']}"
+                molecule["molality"] = molality
+                molality = f"{molality:.4f}"
             else:
                 requested = f"{molecule['count']:.4f} M"
                 actual = f"{molarity:.4f} M"
@@ -1158,7 +1264,45 @@ class Packmol(seamm.Node):
         string += f"\n\nThere are a total of {n_atoms} atoms in the cell"
         string += f" giving a density of {density:.5~P}."
 
-        absent = [m["definition"] for m in molecules if m["number"] < 1]
+        if have_solute:
+            outside = Q_(volume.m_as("Å^3") - solute_volume, "Å^3")
+            fluid_density = ((mass - solute_mass) / outside).to("g/ml")
+            string += (
+                f" The fluid fills the {outside.m_as('Å^3'):.1f} Å^3 outside the "
+                f"solute, whose solvent-excluded volume is {solute_volume:.1f} Å^3, "
+                f"with a density of {fluid_density:.5~P}; the molarities are per "
+                "liter of it."
+            )
+
+        if neutralizer is not None:
+            charge = neutralizer["neutralized"]
+            if charge == 0:
+                string += (
+                    f"\n\nThe rest of the system is neutral, so no "
+                    f"{neutralizer['definition']} is needed to neutralize it."
+                )
+            else:
+                string += (
+                    f"\n\nAdded {neutralizer['number']} {neutralizer['definition']} "
+                    f"to neutralize the charge of {charge:+d} of the rest of the "
+                    "system."
+                )
+            if (
+                have_solute
+                and solute_configuration.charge == 0
+                and "formal_charge" not in solute_configuration.atoms
+            ):
+                string += (
+                    "\n\nWarning: the solute has no charge and no formal charges on "
+                    "its atoms, so nothing was neutralized for it. If it is charged, "
+                    "e.g. a protein read from a PDB file, set its charge first."
+                )
+
+        absent = [
+            m["definition"]
+            for m in molecules
+            if m["number"] < 1 and m is not neutralizer
+        ]
         if absent:
             string += (
                 f"\n\nThere is no {', '.join(absent)}: the amount requested rounds "
@@ -1186,6 +1330,83 @@ def composition_text(molecules):
         formula = formula.replace(" ", "").replace("[", "").replace("]", "")
         parts.append(f"{molecule['number']} {formula}")
     return ", ".join(parts)
+
+
+@functools.lru_cache(maxsize=None)
+def vdw_radius(atno):
+    """The van der Waals radius (Å) of an element: Bondi's, or mendeleev's own, or
+    2.0 Å for an element with neither."""
+    import mendeleev
+
+    element = mendeleev.element(int(atno))
+    for radius in (element.vdw_radius_bondi, element.vdw_radius):
+        if radius is not None:
+            return radius / 100
+    return 2.0
+
+
+def solute_volume_of(points, atnos, probe=1.4, spacing=None, max_points=1.0e7):
+    """The solvent-excluded volume (Å^3) of a molecule: the space a probe sphere
+    rolling over the van der Waals spheres of the atoms cannot reach, counted on a
+    grid. With no probe it is the volume of the van der Waals spheres.
+
+    The probe of 1.4 Å is a water molecule. For a protein this gives about
+    1.16 Å^3/Da, near its partial specific volume, where the van der Waals spheres
+    give 0.89 Å^3/Da and leave the solvent too much room.
+
+    Parameters
+    ----------
+    points : [[float]]
+        The Cartesian coordinates of the atoms, in Å.
+    atnos : [int]
+        The atomic numbers of the atoms.
+    probe : float
+        The radius of the probe in Å.
+    spacing : float
+        The grid spacing in Å. By default 0.25 Å, coarser for a large molecule so
+        that the grid has at most max_points points.
+    max_points : float
+        The most grid points to use when the spacing is not given.
+
+    Returns
+    -------
+    float
+        The volume in Å^3. The grid adds a shell about 0.05 Å thick with the
+        default spacing: about 2% of a protein's volume, 10% of a single atom's.
+    """
+    import numpy as np
+    from scipy import ndimage
+
+    xyz = np.asarray(points, dtype=float).reshape(-1, 3)
+    if len(xyz) == 0:
+        return 0.0
+    # The spheres the center of the probe cannot enter
+    radii = np.array([vdw_radius(atno) for atno in atnos]) + probe
+    # Room around them for the outside, which the distances are measured from
+    pad = radii.max() + 1.0
+    lower = xyz.min(axis=0) - pad
+    upper = xyz.max(axis=0) + pad
+    if spacing is None:
+        spacing = max(0.25, (np.prod(upper - lower) / max_points) ** (1 / 3))
+    shape = np.ceil((upper - lower) / spacing).astype(int) + 1
+    inside = np.zeros(shape, dtype=bool)
+    for (x, y, z), r in zip(xyz, radii):
+        # The grid points of the box around this atom
+        lo = np.floor(([x, y, z] - lower - r) / spacing).astype(int)
+        hi = np.ceil(([x, y, z] - lower + r) / spacing).astype(int) + 1
+        lo = np.maximum(lo, 0)
+        hi = np.minimum(hi, shape)
+        gx = lower[0] + spacing * np.arange(lo[0], hi[0]) - x
+        gy = lower[1] + spacing * np.arange(lo[1], hi[1]) - y
+        gz = lower[2] + spacing * np.arange(lo[2], hi[2]) - z
+        r2 = gx[:, None, None] ** 2 + gy[None, :, None] ** 2 + gz[None, None, :] ** 2
+        inside[lo[0] : hi[0], lo[1] : hi[1], lo[2] : hi[2]] |= r2 <= r * r
+    if probe <= 0:
+        return float(inside.sum()) * spacing**3
+    # The probe reaches every point within its radius of a center it can take, so
+    # the excluded points are those farther than that from all of them.
+    distance = ndimage.distance_transform_edt(inside) * spacing
+    return float((distance > probe).sum()) * spacing**3
 
 
 def bounding_sphere(points):
