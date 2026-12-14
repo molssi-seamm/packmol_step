@@ -4,7 +4,6 @@ output packmol.pdb
 filetype pdb
 connect yes
 structure input_1.pdb
-   center
    fixed 13.6113 27.2918 40.8453 0.0 0.0 0.0
    number 1
 end structure

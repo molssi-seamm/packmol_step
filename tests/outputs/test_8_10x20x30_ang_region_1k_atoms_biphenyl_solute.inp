@@ -5,7 +5,6 @@ filetype pdb
 connect yes
 structure input_1.pdb
    inside box 0.0 0.0 0.0 10.0000 20.0000 30.0000
-   center
    fixed 4.9537 9.9766 14.8724 0.0 0.0 0.0
    number 1
 end structure

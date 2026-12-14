@@ -42,15 +42,67 @@ def atom_columns(molecules):
     -------
     dict
         Column name -> the values for every atom of the packed configuration.
+
+    A molecule without one of the columns, e.g. a solute read from a PDB file that
+    has no formal charges, gets the default for its atoms: 0 for the formal charge,
+    and None (unknown) for the atom types and charges.
     """
-    columns = {}
+
+    def wanted(key):
+        return "atom_types_" in key or "charges" in key or key == "formal_charge"
+
+    # All the columns that any molecule has, in the order they first appear
+    keys = []
+    for molecule in molecules:
+        for key in molecule["configuration"].atoms.keys():
+            if wanted(key) and key not in keys:
+                keys.append(key)
+
+    columns = {key: [] for key in keys}
     for molecule in molecules:
         n = molecule["number"]
         atoms = molecule["configuration"].atoms
-        for key in atoms.keys():
-            if "atom_types_" in key or "charges" in key or key == "formal_charge":
-                columns.setdefault(key, []).extend(atoms.get_column_data(key) * n)
+        n_atoms = atoms.n_atoms
+        for key in keys:
+            if key in atoms:
+                values = atoms.get_column_data(key)
+            elif key == "formal_charge":
+                values = [0] * n_atoms
+            else:
+                values = [None] * n_atoms
+            columns[key].extend(values * n)
     return columns
+
+
+def set_atom_columns(configuration, columns):
+    """Put the atom data from atom_columns() into the packed configuration.
+
+    Parameters
+    ----------
+    configuration : molsystem._Configuration
+        The packed configuration, with its atoms in the order of the molecules.
+    columns : dict
+        Column name -> the values for every atom, from atom_columns().
+    """
+    atoms = configuration.atoms
+    for key, values in columns.items():
+        if len(values) != atoms.n_atoms:
+            raise RuntimeError(
+                f"There are {len(values)} values of '{key}' for the "
+                f"{atoms.n_atoms} atoms of the packed configuration."
+            )
+        if key not in atoms:
+            if "atom_types_" in key:
+                atoms.add_attribute(key, coltype="str")
+            elif "charges" in key:
+                atoms.add_attribute(key, coltype="float")
+            elif key == "formal_charge":
+                # The ions' formal charges, which analyses of an MD without
+                # fixed charges (an MLFF) need to find the ions
+                atoms.add_attribute(key, coltype="int", default=0)
+            else:
+                raise RuntimeError(f"Can't handle extra column '{key}'")
+        atoms.get_column(key)[:] = values
 
 
 class Packmol(seamm.Node):
@@ -384,19 +436,7 @@ class Packmol(seamm.Node):
         configuration.bonds.append(i=i_atoms, j=j_atoms, bondorder=bond_orders)
 
         # And set the extra data we saved earlier.
-        for key, values in extra_data.items():
-            if key not in configuration.atoms:
-                if "atom_types_" in key:
-                    configuration.atoms.add_attribute(key, coltype="str")
-                elif "charges" in key:
-                    configuration.atoms.add_attribute(key, coltype="float")
-                elif key == "formal_charge":
-                    # The ions' formal charges, which analyses of an MD without
-                    # fixed charges (an MLFF) need to find the ions
-                    configuration.atoms.add_attribute(key, coltype="int", default=0)
-                else:
-                    raise RuntimeError(f"Can't handle extra column '{key}'")
-            configuration.atoms.get_column(key)[:] = values
+        set_atom_columns(configuration, extra_data)
 
         # Finally, make periodic of correct size
         if periodic:
@@ -842,8 +882,9 @@ class Packmol(seamm.Node):
                         volume = a * b * c
                         region = f"   inside box 0.0 0.0 0.0 {a:.4f} {b:.4f} {c:.4f}"
                     # Move the solute molecule to the center of the box
-                    dx, dy, dz = recenter(center, (a / 2, b / 2, c / 2))
-                    fixed = f"   fixed {dx:.4f} {dy:.4f} {dz:.4f} 0.0 0.0 0.0"
+                    if not periodic_solute:
+                        dx, dy, dz = recenter(center, (a / 2, b / 2, c / 2))
+                        fixed = f"   fixed {dx:.4f} {dy:.4f} {dz:.4f} 0.0 0.0 0.0"
         elif dimensions == "calculated from the density":
             density = P["density"]
             n_copies = copies(amount)
@@ -854,7 +895,7 @@ class Packmol(seamm.Node):
             if shape == "cubic":
                 a = volume ** (1 / 3)
                 if solute_configuration is not None:
-                    dx = dy = dz = a / 2
+                    dx, dy, dz = recenter(center, (a / 2, a / 2, a / 2))
                     fixed = f"   fixed {dx:.4f} {dy:.4f} {dz:.4f} 0.0 0.0 0.0"
                 if periodic:
                     cell = (a, a, a)
@@ -974,12 +1015,18 @@ class Packmol(seamm.Node):
 
         files = {}
         for i, molecule in enumerate(molecules, start=1):
+            # A molecule that rounds to no copies, e.g. a low molarity in a small
+            # box, is left out: Packmol stops at "number 0".
+            if molecule["number"] < 1:
+                continue
             lines.append(f"structure input_{i}.pdb")
             if not periodic or molecule["type"] != "solute":
                 lines.append(region)
             if molecule["type"] == "solute":
-                if not periodic_solute:
-                    lines.append("   center")
+                # No "center": with it Packmol first moves the solute's barycenter
+                # to the origin, and then the shift would move it off-center. The
+                # shift in "fixed" takes the center of the solute's bounding box
+                # (or sphere) to the center of the region.
                 lines.append(fixed)
                 lines.append("   number 1")
             else:
@@ -998,6 +1045,11 @@ class Packmol(seamm.Node):
                 + "\n"
             )
 
+        if not any(line.startswith("structure ") for line in lines):
+            raise RuntimeError(
+                "There are no molecules to pack: every amount rounds to zero "
+                "molecules in the region."
+            )
         lines.append("")
         files["input.inp"] = "\n".join(lines)
 
@@ -1106,6 +1158,14 @@ class Packmol(seamm.Node):
         string += f"\n\nThere are a total of {n_atoms} atoms in the cell"
         string += f" giving a density of {density:.5~P}."
 
+        absent = [m["definition"] for m in molecules if m["number"] < 1]
+        if absent:
+            string += (
+                f"\n\nThere is no {', '.join(absent)}: the amount requested rounds "
+                "to zero molecules in this region. Make the region larger, or the "
+                "amount larger, to include it."
+            )
+
         return molecules, files, string, cell
 
 
@@ -1119,6 +1179,8 @@ def composition_text(molecules):
     """
     parts = []
     for molecule in molecules:
+        if molecule["number"] < 1:
+            continue
         # The formula includes any charge, e.g. "[Na]+"
         formula = molecule["configuration"].formula[0]
         formula = formula.replace(" ", "").replace("[", "").replace("]", "")
