@@ -1,6 +1,17 @@
 =======
 History
 =======
+2026.12.14 -- Bugfix: a solute away from the origin, or without formal charges
+    * A solute was moved twice: Packmol's "center" put its barycenter at the origin,
+      and then the shift meant for the solute where it was moved it again. A solute
+      far from the origin, like a protein read from a PDB file, landed partly outside
+      the region, overlapping the fluid. The solute's bounding box (or sphere) is now
+      placed at the center of the region, half the solvent thickness from each face.
+    * The atom types, charges and formal charges of the packed structure are now
+      filled in for molecules that lack them -- 0 for the formal charges and unknown
+      for the types and charges -- rather than coming out short of the atoms, which
+      stopped the step (e.g. a protein from a PDB file with ions from SMILES).
+
 2026.10.21 -- Bugfix: the packed structure keeps the formal charges
     * The atoms of the packed structure lost the formal charges of the molecules (e.g.
       +1 on Li+ and -1 on the P of PF6-), although the total charge was kept. They are

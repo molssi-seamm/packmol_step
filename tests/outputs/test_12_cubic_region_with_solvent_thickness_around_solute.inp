@@ -5,7 +5,6 @@ filetype pdb
 connect yes
 structure input_1.pdb
    inside cube 0.0 0.0 0.0 29.0486
-   center
    fixed 14.4779 14.5009 14.3967 0.0 0.0 0.0
    number 1
 end structure
