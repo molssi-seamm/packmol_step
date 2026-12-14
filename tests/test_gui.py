@@ -119,3 +119,24 @@ def test_measure_survives_other_dimensions(tk_node):
     tk_node["dimensions"].set("calculated from the density")
     tk_node.reset_dialog()
     assert salt["measure"].get() == "molarity (mol/L)"
+
+
+def test_neutralize_offered_once_and_has_no_amount(tk_node):
+    """The ion that neutralizes the rest has no amount, and no other molecule, nor
+    a neutral one, is offered to neutralize."""
+    tk_node.create_dialog()
+    tk_node.reset_dialog()
+    solute, solvent, salt = rows(tk_node)
+    assert "to neutralize" in salt["measure"].cget("values")
+    assert "to neutralize" not in solvent["measure"].cget("values")
+
+    salt["measure"].set("to neutralize")
+    tk_node._measure_changed(tk_node._molecule_data[2])
+    assert salt["count"].grid_info() == {}
+
+    tk_node.add_molecule()
+    new = tk_node._molecule_data[-1]["widgets"]
+    new["definition"].insert("end", "[Cl-]")
+    tk_node.reset_molecules()
+    assert "to neutralize" not in new["measure"].cget("values")
+    assert "number" in new["measure"].cget("values")

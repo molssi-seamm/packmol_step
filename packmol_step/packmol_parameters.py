@@ -34,17 +34,29 @@ class PackmolParameters(seamm.Parameters):
         "rounding this number of molecules",
     )
     #: How the amount of each fluid molecule in the table is given. Molecules given
-    #: as proportions are the solvent; molality is per kg of them.
+    #: as proportions are the solvent; molality is per kg of them, and molarity per
+    #: liter of the region outside the solute. "number" is an exact number of
+    #: molecules, and "to neutralize" as many of an ion as cancel the charge of
+    #: everything else.
     measures = (
         "proportion",
         "molality (mol/kg)",
         "molarity (mol/L)",
+        "number",
+        "to neutralize",
     )
     #: Molarity needs the volume, which the Ideal Gas Law gives only from the
     #: total number of molecules
     measures_without_volume = (
         "proportion",
         "molality (mol/kg)",
+        "number",
+        "to neutralize",
+    )
+    #: The measures whose number of molecules does not scale with the solvent
+    measures_counted = (
+        "number",
+        "to neutralize",
     )
 
     parameters = {

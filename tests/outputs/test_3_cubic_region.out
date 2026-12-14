@@ -16,8 +16,8 @@ Created a cubic region 21.5503 Å on a side with the solute and 326 solvent mole
     +-------------+------------------+-------------+----------+-----------+----------------+
     |  Component  | Structure        |   Requested |   Number |    Actual |   Molarity (M) |
     |-------------+------------------+-------------+----------+-----------+----------------|
-    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.1659 |
-    |    fluid    | O                |   100.000 % |      326 | 100.000 % |        54.0890 |
+    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.1685 |
+    |    fluid    | O                |   100.000 % |      326 | 100.000 % |        54.9221 |
     +-------------+------------------+-------------+----------+-----------+----------------+
 
-There are a total of 1000 atoms in the cell giving a density of 1.0 g/ml.
+There are a total of 1000 atoms in the cell giving a density of 1.0 g/ml. The molarities are per liter of the region outside the solute, 9856.4 Å^3: the solute's van der Waals volume is 151.8 Å^3.

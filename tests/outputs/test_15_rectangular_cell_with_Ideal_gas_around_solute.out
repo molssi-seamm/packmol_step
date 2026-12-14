@@ -18,7 +18,7 @@ Created a periodic 27.3153 x 54.6305 x 81.9458 Å cell with the solute and 300 s
     |  Component  | Structure        |   Requested |   Number |    Actual |   Molarity (M) |
     |-------------+------------------+-------------+----------+-----------+----------------|
     |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.0136 |
-    |    fluid    | O                |   100.000 % |      300 | 100.000 % |         4.0738 |
+    |    fluid    | O                |   100.000 % |      300 | 100.000 % |         4.0789 |
     +-------------+------------------+-------------+----------+-----------+----------------+
 
-There are a total of 922 atoms in the cell giving a density of 0.075484 g/ml.
+There are a total of 922 atoms in the cell giving a density of 0.075484 g/ml. The molarities are per liter of the region outside the solute, 122131.7 Å^3: the solute's van der Waals volume is 151.8 Å^3.

@@ -18,8 +18,8 @@ Created a spherical region with a diameter of 29.0554 Å with the solute and 421
     +-------------+------------------+-------------+----------+-----------+----------------+
     |  Component  | Structure        |   Requested |   Number |    Actual |   Molarity (M) |
     |-------------+------------------+-------------+----------+-----------+----------------|
-    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.1293 |
-    |    fluid    | O                |   100.000 % |      421 | 100.000 % |        54.4318 |
+    |   solute    | c1ccccc1c2ccccc2 |             |        1 |           |         0.1308 |
+    |    fluid    | O                |   100.000 % |      421 | 100.000 % |        55.0829 |
     +-------------+------------------+-------------+----------+-----------+----------------+
 
-There are a total of 1285 atoms in the cell giving a density of 1.0005 g/ml.
+There are a total of 1285 atoms in the cell giving a density of 1.0005 g/ml. The molarities are per liter of the region outside the solute, 12691.5 Å^3: the solute's van der Waals volume is 151.8 Å^3.

@@ -1,6 +1,16 @@
 =======
 History
 =======
+2026.12.15 -- Ions to neutralize, exact numbers, and molarities outside the solute
+    * A fluid molecule can be given ``to neutralize``: as many of the ion as cancel the
+      charge of the solute and the other molecules, e.g. 22 Cl- for a protein of charge
+      +22, or with Na+ at a molarity, 22 more Cl- than Na+. The step warns when a
+      solute without any charges, e.g. from a PDB file, leaves nothing to neutralize.
+    * A fluid molecule can be given as a ``number`` of molecules.
+    * Molarities are now per liter of the region outside the solute, its volume less
+      the solute's van der Waals volume, which is printed. Without a solute nothing
+      changes.
+
 2026.12.14 -- Bugfix: a solute away from the origin, or without formal charges
     * A solute was moved twice: Packmol's "center" put its barycenter at the origin,
       and then the shift meant for the solute where it was moved it again. A solute

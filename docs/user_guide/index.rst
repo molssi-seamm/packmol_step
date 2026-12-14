@@ -34,7 +34,7 @@ Source and definition
      as a cluster of a lithium ion with its solvent shell. It is left unchanged.
 
 Amount and as
-   How much of a fluid molecule there is, given in one of three ways:
+   How much of a fluid molecule there is, given in one of five ways:
 
    ``proportion``
       Relative amounts of the molecules: ``1`` and ``3`` give one molecule of the first
@@ -45,13 +45,22 @@ Amount and as
    ``molality (mol/kg)``
       Moles per kilogram of the solvent.
    ``molarity (mol/L)``
-      Moles per liter of the region. Not offered with ``calculated using the Ideal Gas
-      Law``, where the volume follows from the number of molecules.
+      Moles per liter of the region outside the solute: the volume of the region less
+      the solute's van der Waals volume. Not offered with ``calculated using the Ideal
+      Gas Law``, where the volume follows from the number of molecules.
+   ``number``
+      Exactly this many molecules, e.g. one ligand.
+   ``to neutralize``
+      As many of this ion as cancel the charge of everything else: the solute and the
+      other molecules. There is no amount to give. With ``[Na+]`` at ``0.15`` M and
+      ``[Cl-]`` to neutralize around a protein of charge +22, there are 22 more
+      chloride than sodium ions. Only one molecule can neutralize, and it must have a
+      charge of the opposite sign that divides the rest's exactly.
 
    The molecules given as proportions are the *solvent*, and there must be at least
    one. The others -- typically the ions of a salt -- are added to it: in proportion to
-   its mass for molalities, and to the volume of the region for molarities. A solute
-   has no amount; there is always one.
+   its mass for molalities, and to the volume outside the solute for molarities. A
+   solute has no amount; there is always one.
 
 Any of the entries can be a variable, e.g. ``$smiles`` or ``$ratio``.
 
@@ -146,19 +155,23 @@ a table of the molecules. For each it gives
   composition, in percent by number of molecules (``%``) or by mass (``wt%``); for the
   other molecules their molarity (``M``) or molality (``mol/kg``);
 * the number of molecules;
-* the molarity -- moles per liter of the whole region, solute included;
+* the molarity -- moles per liter of the region outside the solute;
 * when there are molecules besides the solvent, their molality, per kilogram of solvent.
 
 Since the numbers of molecules are whole, the actual amounts differ a little from the
 requested ones, the more so the fewer molecules there are. Last come the total number of
-atoms and the density.
+atoms and the density, with a solute its van der Waals volume, and how many ions were
+added to neutralize the rest.
 
 Tips
 ====
 * **Neutral cells.** For ions, make sure the amounts give a neutral cell: the same
   molarity or molality for ``[Li+]`` and ``F[P-](F)(F)(F)(F)F``, or twice as much
-  ``[Li+]`` as of a dianion. The packed structure's charge is the sum of the molecules'
-  charges.
+  ``[Li+]`` as of a dianion -- or give one of the ions as ``to neutralize``. The packed
+  structure's charge is the sum of the molecules' charges.
+* **Charged solutes from files.** A structure read from a PDB file usually has no
+  charge, even when it is a charged protein, and then nothing is added to neutralize
+  it: the step warns about this. Set the solute's charge before solvating it.
 * **Dense or crowded systems.** Packmol keeps atoms of different molecules at least
   2 Å apart. Near or above the liquid density, especially with large molecules, it may
   take long or fail to converge. Pack at a somewhat lower density and let a
