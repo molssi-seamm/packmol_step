@@ -11,6 +11,9 @@ History
       filled in for molecules that lack them -- 0 for the formal charges and unknown
       for the types and charges -- rather than coming out short of the atoms, which
       stopped the step (e.g. a protein from a PDB file with ions from SMILES).
+    * A molecule whose amount rounds to no molecules, e.g. a low molarity in a small
+      box, is left out of the Packmol input, which stopped Packmol, and of the name
+      of the system; the output says it is missing.
 
 2026.10.21 -- Bugfix: the packed structure keeps the formal charges
     * The atoms of the packed structure lost the formal charges of the molecules (e.g.

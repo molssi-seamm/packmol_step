@@ -1015,6 +1015,10 @@ class Packmol(seamm.Node):
 
         files = {}
         for i, molecule in enumerate(molecules, start=1):
+            # A molecule that rounds to no copies, e.g. a low molarity in a small
+            # box, is left out: Packmol stops at "number 0".
+            if molecule["number"] < 1:
+                continue
             lines.append(f"structure input_{i}.pdb")
             if not periodic or molecule["type"] != "solute":
                 lines.append(region)
@@ -1041,6 +1045,11 @@ class Packmol(seamm.Node):
                 + "\n"
             )
 
+        if not any(line.startswith("structure ") for line in lines):
+            raise RuntimeError(
+                "There are no molecules to pack: every amount rounds to zero "
+                "molecules in the region."
+            )
         lines.append("")
         files["input.inp"] = "\n".join(lines)
 
@@ -1149,6 +1158,14 @@ class Packmol(seamm.Node):
         string += f"\n\nThere are a total of {n_atoms} atoms in the cell"
         string += f" giving a density of {density:.5~P}."
 
+        absent = [m["definition"] for m in molecules if m["number"] < 1]
+        if absent:
+            string += (
+                f"\n\nThere is no {', '.join(absent)}: the amount requested rounds "
+                "to zero molecules in this region. Make the region larger, or the "
+                "amount larger, to include it."
+            )
+
         return molecules, files, string, cell
 
 
@@ -1162,6 +1179,8 @@ def composition_text(molecules):
     """
     parts = []
     for molecule in molecules:
+        if molecule["number"] < 1:
+            continue
         # The formula includes any charge, e.g. "[Na]+"
         formula = molecule["configuration"].formula[0]
         formula = formula.replace(" ", "").replace("[", "").replace("]", "")
