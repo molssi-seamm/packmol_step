@@ -9,5 +9,5 @@ structure input_1.pdb
 end structure
 structure input_2.pdb
    inside box 1.0000 1.0000 1.0000 18.0486 18.0486 18.0486
-   number 222
+   number 225
 end structure

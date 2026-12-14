@@ -10,5 +10,5 @@ structure input_1.pdb
 end structure
 structure input_2.pdb
    inside cube 0.0 0.0 0.0 29.0486
-   number 811
+   number 814
 end structure

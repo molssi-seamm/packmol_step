@@ -17,7 +17,7 @@ import seamm
 
 from molsystem import SystemDB
 import packmol_step
-from packmol_step.packmol import vdw_volume
+from packmol_step.packmol import solute_volume_of
 
 test_dir = Path(__file__).resolve().parent
 AVOGADRO = 6.02214076e23
@@ -29,7 +29,7 @@ def run(fluids, solute_charge=None, **settings):
     solute without one), and these fluids and settings.
 
     Returns the molecules by definition, the files, the text, the cell, and the
-    solute's van der Waals volume.
+    solute's solvent-excluded volume.
     """
     seamm.flowchart_variables = seamm.Variables()
     system_db = SystemDB(filename="file:neutral_db?mode=memory&cache=shared")
@@ -44,7 +44,7 @@ def run(fluids, solute_charge=None, **settings):
         if solute_charge is not None:
             solute.charge = solute_charge
         xyz = solute.atoms.get_coordinates(fractionals=False)
-        solute_volume = vdw_volume(xyz, solute.atoms.atomic_numbers)
+        solute_volume = solute_volume_of(xyz, solute.atoms.atomic_numbers)
 
         data = json.loads(
             (test_dir / "inputs" / "test_1_spherical_region.json").read_text()
@@ -201,17 +201,72 @@ def test_molarity_outside_the_solute():
         [("O", 1, "proportion"), ("[Na+]", 1.0, "molarity (mol/L)")],
         solute_charge=0,
     )
-    assert 100 < solute_volume < 250  # a dipeptide, C6H12N2O2
+    assert 150 < solute_volume < 350  # a dipeptide, C6H12N2O2
     liters = (30.0**3 - solute_volume) * 1.0e-27
     assert m["[Na+]"]["number"] == round(AVOGADRO * liters)
-    assert f"van der Waals volume is {solute_volume:.1f} Å^3" in text
+    assert f"solvent-excluded volume is {solute_volume:.1f} Å^3" in text
 
 
 @pytest.mark.unit
-def test_vdw_volume_of_two_spheres():
-    """Two overlapping carbon atoms, against the exact union of the spheres."""
+def test_volume_of_two_spheres():
+    """Two overlapping carbon atoms: without a probe the exact union of the spheres;
+    with one a little more, the crevice where they meet."""
     r, d = 1.7, 1.5
     lens = np.pi * (4 * r + d) * (2 * r - d) ** 2 / 12
-    exact = 2 * 4 / 3 * np.pi * r**3 - lens
-    volume = vdw_volume([[0, 0, 0], [d, 0, 0]], [6, 6])
-    assert volume == pytest.approx(exact, rel=0.02)
+    union = 2 * 4 / 3 * np.pi * r**3 - lens
+    xyz = [[0, 0, 0], [d, 0, 0]]
+    assert solute_volume_of(xyz, [6, 6], probe=0) == pytest.approx(union, rel=0.02)
+    assert union < solute_volume_of(xyz, [6, 6]) < 1.15 * union
+
+
+@pytest.mark.unit
+def test_volume_of_one_sphere():
+    """A probe cannot get into a single sphere, nor add to it. The grid adds a shell
+    about 0.05 Å thick: 10% for one atom, about 2% for a protein."""
+    exact = 4 / 3 * np.pi * 1.7**3
+    volume = solute_volume_of([[0, 0, 0]], [6])
+    assert exact < volume < 1.12 * exact
+
+
+def fluid_density(molecules, cell, solute_volume):
+    """The density (g/mL) of everything but the solute, outside the solute."""
+    kg = sum(
+        m["number"] * m["mass"].m_as("kg")
+        for m in molecules.values()
+        if m["type"] != "solute"
+    )
+    liters = (np.prod(cell) - solute_volume) * 1.0e-27
+    return kg / liters
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {},  # a 30 Å cube filled using the density
+        {
+            "dimensions": "calculated from the density",
+            "fluid amount": "rounding this number of atoms",
+            "approximate number of atoms": "3000",
+        },
+    ],
+)
+def test_density_outside_the_solute(settings):
+    """The fluid has the density requested in the region outside the solute."""
+    m, files, text, cell, solute_volume = run(
+        [
+            ("O", 1, "proportion"),
+            ("[Na+]", 0.5, "molarity (mol/L)"),
+            ("[Cl-]", "", "to neutralize"),
+        ],
+        solute_charge=1,
+        **settings,
+    )
+    water = m["O"]["mass"].m_as("kg")
+    liters = (np.prod(cell) - solute_volume) * 1.0e-27
+    # To within a molecule of water
+    assert fluid_density(m, cell, solute_volume) == pytest.approx(
+        1.0, abs=water / liters
+    )
+    printed = float(text.split("with a density of ")[1].split()[0])
+    assert printed == pytest.approx(1.0, abs=water / liters)

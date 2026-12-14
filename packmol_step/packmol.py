@@ -697,22 +697,23 @@ class Packmol(seamm.Node):
             molalities) for the amount of fluid, and the numbers of the molecules
             given as molarities.
 
-            Molarities are per liter of the region outside the solute, V - Vs,
-            where Vs is the solute's van der Waals volume. The molecules given as
-            a number, or to neutralize the rest, have their numbers already.
+            The fluid fills the region outside the solute, W = V - Vs, where Vs
+            is the solute's solvent-excluded volume: the density, the molarities and
+            the Ideal Gas Law are all for W. The molecules given as a number, or
+            to neutralize the rest, have their numbers already.
 
             With the volume (Å^3) known, the molarities give fixed numbers. Without
             it the volume follows from the density, and depends on the copies: with
-            x copies of mass M0 (kg), the mass mf of the solute and the counted
-            molecules, and the molarities c_i of molecules of mass m_i,
-            rho V = x M0 + mf + N_A sum(c_i m_i) (V - Vs), so the molecule given as
-            c_i numbers c_i N_A (V - Vs) = gamma_i (x M0 + mf - rho Vs), with
+            x copies of mass M0 (kg), the mass mc of the counted molecules, and the
+            molarities c_i of molecules of mass m_i,
+            rho W = x M0 + mc + N_A sum(c_i m_i) W, so the molecule given as c_i
+            numbers c_i N_A W = gamma_i (x M0 + mc), with
             gamma_i = c_i N_A / (rho - N_A sum(c_i m_i)).
             """
             M0 = fluid_mass.m_as("kg")
-            ms = solute_mass.m_as("kg") if have_solute else 0.0
-            # The molecules with a number already, as the solute
-            ms += sum(m["fixed"] * m["mass"].m_as("kg") for m in counted)
+            # The mass of the molecules with a number already. The solute takes
+            # its volume out of the region, not its mass out of the fluid's.
+            ms = sum(m["fixed"] * m["mass"].m_as("kg") for m in counted)
             counted_atoms = sum(m["fixed"] * m["n_atoms"] for m in counted)
             counted_molecules = sum(m["fixed"] for m in counted)
             if volume is not None:
@@ -730,11 +731,9 @@ class Packmol(seamm.Node):
                         f"{dissolved:.3f} g/mL, more than the density requested, "
                         f"{rho:.3f} g/mL."
                     )
-                # number of molecule i = gamma_i (x M0 + ms), with the solute's
-                # volume taken out of ms
+                # number of molecule i = gamma_i (x M0 + ms)
                 for m in molar:
                     m["gamma"] = m["count"] * avogadro / (rho - dissolved)
-                ms -= rho * solute_volume * 1.0e-27
             if amount == "rounding this number of atoms":
                 target = P["approximate number of atoms"] - n_solute_atoms
                 target -= counted_atoms
@@ -753,11 +752,15 @@ class Packmol(seamm.Node):
                     per_mass = sum(m["gamma"] for m in molar)
                     x = (target - per_mass * ms) / (n_fluid_molecules + per_mass * M0)
             elif amount == "using the density":
-                mass = (Q_(volume, "Å^3") * P["density"]).m_as("kg")
+                mass = (Q_(volume - solute_volume, "Å^3") * P["density"]).m_as("kg")
                 mass -= ms + sum(m["fixed"] * m["mass"].m_as("kg") for m in molar)
                 x = mass / M0
             elif amount == "using the Ideal Gas Law":
-                n = P["pressure"] * Q_(volume, "Å^3") / (P["temperature"] * ureg.k)
+                n = (
+                    P["pressure"]
+                    * Q_(volume - solute_volume, "Å^3")
+                    / (P["temperature"] * ureg.k)
+                )
                 n = n.m_as("dimensionless") - sum(m["fixed"] for m in molar)
                 n -= counted_molecules
                 x = n / n_fluid_molecules
@@ -821,10 +824,12 @@ class Packmol(seamm.Node):
 
         # Get information about the solute for placing it
         periodic_solute = False
-        solute_volume = 0.0  # Å^3, taken out of the volume for molarities
+        solute_volume = 0.0  # Å^3, its solvent-excluded volume, which the fluid avoids
         if solute_configuration is not None:
             xyzs = solute_configuration.atoms.get_coordinates(fractionals=False)
-            solute_volume = vdw_volume(xyzs, solute_configuration.atoms.atomic_numbers)
+            solute_volume = solute_volume_of(
+                xyzs, solute_configuration.atoms.atomic_numbers
+            )
             if solute_configuration.periodicity == 3:
                 periodic_solute = True
                 periodic = True
@@ -980,8 +985,9 @@ class Packmol(seamm.Node):
         elif dimensions == "calculated from the density":
             density = P["density"]
             n_copies, (n_atoms, n_molecules, mass) = solve(amount)
-            volume = mass / density
-            volume = volume.to("Å^3").magnitude
+            # The fluid at the density, and the solute's own volume
+            fluid = mass - solute_mass if have_solute else mass
+            volume = (fluid / density).to("Å^3").magnitude + solute_volume
 
             if shape == "cubic":
                 a = volume ** (1 / 3)
@@ -1036,8 +1042,10 @@ class Packmol(seamm.Node):
             n_copies, (n_atoms, n_molecules, mass) = solve(amount)
 
             # PV = NRT
-            volume = n_molecules * temperature * ureg.k / pressure
-            volume = volume.to("Å^3").magnitude
+            # The gas, and the solute's own volume
+            n_gas = n_molecules - n_solute_molecules
+            volume = n_gas * temperature * ureg.k / pressure
+            volume = volume.to("Å^3").magnitude + solute_volume
             if shape == "cubic":
                 a = volume ** (1 / 3)
                 if solute_configuration is not None:
@@ -1257,10 +1265,13 @@ class Packmol(seamm.Node):
         string += f" giving a density of {density:.5~P}."
 
         if have_solute:
+            outside = Q_(volume.m_as("Å^3") - solute_volume, "Å^3")
+            fluid_density = ((mass - solute_mass) / outside).to("g/ml")
             string += (
-                f" The molarities are per liter of the region outside the solute, "
-                f"{volume.m_as('Å^3') - solute_volume:.1f} Å^3: the solute's van der "
-                f"Waals volume is {solute_volume:.1f} Å^3."
+                f" The fluid fills the {outside.m_as('Å^3'):.1f} Å^3 outside the "
+                f"solute, whose solvent-excluded volume is {solute_volume:.1f} Å^3, "
+                f"with a density of {fluid_density:.5~P}; the molarities are per "
+                "liter of it."
             )
 
         if neutralizer is not None:
@@ -1334,9 +1345,14 @@ def vdw_radius(atno):
     return 2.0
 
 
-def vdw_volume(points, atnos, spacing=None, max_points=2.0e7):
-    """The volume (Å^3) of the union of the atoms' van der Waals spheres, counted
-    on a grid.
+def solute_volume_of(points, atnos, probe=1.4, spacing=None, max_points=1.0e7):
+    """The solvent-excluded volume (Å^3) of a molecule: the space a probe sphere
+    rolling over the van der Waals spheres of the atoms cannot reach, counted on a
+    grid. With no probe it is the volume of the van der Waals spheres.
+
+    The probe of 1.4 Å is a water molecule. For a protein this gives about
+    1.16 Å^3/Da, near its partial specific volume, where the van der Waals spheres
+    give 0.89 Å^3/Da and leave the solvent too much room.
 
     Parameters
     ----------
@@ -1344,6 +1360,8 @@ def vdw_volume(points, atnos, spacing=None, max_points=2.0e7):
         The Cartesian coordinates of the atoms, in Å.
     atnos : [int]
         The atomic numbers of the atoms.
+    probe : float
+        The radius of the probe in Å.
     spacing : float
         The grid spacing in Å. By default 0.25 Å, coarser for a large molecule so
         that the grid has at most max_points points.
@@ -1353,16 +1371,21 @@ def vdw_volume(points, atnos, spacing=None, max_points=2.0e7):
     Returns
     -------
     float
-        The volume in Å^3, to about 1% with the default spacing.
+        The volume in Å^3. The grid adds a shell about 0.05 Å thick with the
+        default spacing: about 2% of a protein's volume, 10% of a single atom's.
     """
     import numpy as np
+    from scipy import ndimage
 
     xyz = np.asarray(points, dtype=float).reshape(-1, 3)
     if len(xyz) == 0:
         return 0.0
-    radii = np.array([vdw_radius(atno) for atno in atnos])
-    lower = xyz.min(axis=0) - radii.max()
-    upper = xyz.max(axis=0) + radii.max()
+    # The spheres the center of the probe cannot enter
+    radii = np.array([vdw_radius(atno) for atno in atnos]) + probe
+    # Room around them for the outside, which the distances are measured from
+    pad = radii.max() + 1.0
+    lower = xyz.min(axis=0) - pad
+    upper = xyz.max(axis=0) + pad
     if spacing is None:
         spacing = max(0.25, (np.prod(upper - lower) / max_points) ** (1 / 3))
     shape = np.ceil((upper - lower) / spacing).astype(int) + 1
@@ -1378,7 +1401,12 @@ def vdw_volume(points, atnos, spacing=None, max_points=2.0e7):
         gz = lower[2] + spacing * np.arange(lo[2], hi[2]) - z
         r2 = gx[:, None, None] ** 2 + gy[None, :, None] ** 2 + gz[None, None, :] ** 2
         inside[lo[0] : hi[0], lo[1] : hi[1], lo[2] : hi[2]] |= r2 <= r * r
-    return float(inside.sum()) * spacing**3
+    if probe <= 0:
+        return float(inside.sum()) * spacing**3
+    # The probe reaches every point within its radius of a center it can take, so
+    # the excluded points are those farther than that from all of them.
+    distance = ndimage.distance_transform_edt(inside) * spacing
+    return float((distance > probe).sum()) * spacing**3
 
 
 def bounding_sphere(points):

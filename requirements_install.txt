@@ -2,3 +2,4 @@ seamm
 tabulate
 mendeleev
 numpy
+scipy

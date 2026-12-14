@@ -45,8 +45,8 @@ Amount and as
    ``molality (mol/kg)``
       Moles per kilogram of the solvent.
    ``molarity (mol/L)``
-      Moles per liter of the region outside the solute: the volume of the region less
-      the solute's van der Waals volume. Not offered with ``calculated using the Ideal
+      Moles per liter of the region outside the solute (see `The solute's volume`_).
+      Not offered with ``calculated using the Ideal
       Gas Law``, where the volume follows from the number of molecules.
    ``number``
       Exactly this many molecules, e.g. one ligand.
@@ -95,12 +95,13 @@ molecules by** (below).
    crystal cell to fill -- gives the cell itself; it must be orthorhombic.
 
 ``calculated from the density``
-   The density of the whole region. The number of molecules comes first (from an
-   approximate number of atoms or molecules), and the volume follows from their mass.
+   The density of the fluid. The number of molecules comes first (from an approximate
+   number of atoms or molecules), and the volume follows from their mass, plus the
+   solute's volume.
 
 ``calculated using the Ideal Gas Law``
    For a gas: the temperature and pressure. The number of molecules comes first, and the
-   volume follows from :math:`PV = NkT`.
+   volume follows from :math:`PV = NkT`, plus the solute's volume.
 
 How much fluid?
 ---------------
@@ -113,11 +114,12 @@ dimensions:
    count toward the number of atoms but it is not one of the molecules.
 
 ``using the density``
-   The density of the region, given its size; the solvent fills it to that density,
-   with any molecules given as molarities already in it.
+   The density of the fluid, given the size of the region; the fluid -- the solvent and
+   any ions -- fills the region outside the solute to that density.
 
 ``using the Ideal Gas Law``
-   The temperature and pressure, given the size of the region.
+   The temperature and pressure, given the size of the region; the gas fills the region
+   outside the solute.
 
 With ``calculated from the density`` or ``calculated using the Ideal Gas Law`` the
 amount is one of the first two, since the density or T and P then sets the size; with
@@ -126,6 +128,18 @@ amount is one of the first two, since the density or T and P then sets the size;
 Molarities with a size calculated from the density are solved for together: the volume
 depends on the mass, which includes the molecules given as molarities, whose number
 depends on the volume.
+
+The solute's volume
+-------------------
+The fluid fills the region *outside* the solute: the density, the molarities and the
+Ideal Gas Law all apply to that volume, so the solvent around a protein is at its own
+density rather than diluted to make the whole box, protein included, have the density.
+The solute's volume is its *solvent-excluded volume*: the space that a probe of 1.4 Å
+radius -- a water molecule -- rolling over the atoms' van der Waals spheres cannot
+reach, including the crevices between atoms. For a protein it is about 1.16 Å\ :sup:`3`
+per dalton, close to the measured partial specific volume; the van der Waals spheres
+alone give about 0.89 and would leave the solvent too much room. It is counted on a grid
+in about a second for a protein of 5000 atoms, to about 2%.
 
 Forcefields
 ===========
@@ -160,8 +174,8 @@ a table of the molecules. For each it gives
 
 Since the numbers of molecules are whole, the actual amounts differ a little from the
 requested ones, the more so the fewer molecules there are. Last come the total number of
-atoms and the density, with a solute its van der Waals volume, and how many ions were
-added to neutralize the rest.
+atoms and the density of the whole region; with a solute also its volume and the
+density of the fluid around it; and how many ions were added to neutralize the rest.
 
 Tips
 ====

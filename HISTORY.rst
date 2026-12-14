@@ -1,29 +1,31 @@
 =======
 History
 =======
-2026.12.15 -- Ions to neutralize, exact numbers, and molarities outside the solute
+2026.12.14 -- Solutes from files: placement, charges, ions to neutralize, and the volume
+    * Bugfix: a solute was moved twice: Packmol's "center" put its barycenter at the
+      origin, and then the shift meant for the solute where it was moved it again. A
+      solute far from the origin, like a protein read from a PDB file, landed partly
+      outside the region, overlapping the fluid. The solute's bounding box (or sphere)
+      is now placed at the center of the region, half the solvent thickness from each
+      face.
+    * Bugfix: the atom types, charges and formal charges of the packed structure are
+      now filled in for molecules that lack them -- 0 for the formal charges and
+      unknown for the types and charges -- rather than coming out short of the atoms,
+      which stopped the step (e.g. a protein from a PDB file with ions from SMILES).
+    * Bugfix: a molecule whose amount rounds to no molecules, e.g. a low molarity in a
+      small box, is left out of the Packmol input, which stopped Packmol, and of the
+      name of the system; the output says it is missing.
     * A fluid molecule can be given ``to neutralize``: as many of the ion as cancel the
       charge of the solute and the other molecules, e.g. 22 Cl- for a protein of charge
       +22, or with Na+ at a molarity, 22 more Cl- than Na+. The step warns when a
       solute without any charges, e.g. from a PDB file, leaves nothing to neutralize.
     * A fluid molecule can be given as a ``number`` of molecules.
-    * Molarities are now per liter of the region outside the solute, its volume less
-      the solute's van der Waals volume, which is printed. Without a solute nothing
-      changes.
-
-2026.12.14 -- Bugfix: a solute away from the origin, or without formal charges
-    * A solute was moved twice: Packmol's "center" put its barycenter at the origin,
-      and then the shift meant for the solute where it was moved it again. A solute
-      far from the origin, like a protein read from a PDB file, landed partly outside
-      the region, overlapping the fluid. The solute's bounding box (or sphere) is now
-      placed at the center of the region, half the solvent thickness from each face.
-    * The atom types, charges and formal charges of the packed structure are now
-      filled in for molecules that lack them -- 0 for the formal charges and unknown
-      for the types and charges -- rather than coming out short of the atoms, which
-      stopped the step (e.g. a protein from a PDB file with ions from SMILES).
-    * A molecule whose amount rounds to no molecules, e.g. a low molarity in a small
-      box, is left out of the Packmol input, which stopped Packmol, and of the name
-      of the system; the output says it is missing.
+    * The fluid now fills the region outside the solute: the density, the molarities
+      and the Ideal Gas Law are for the volume of the region less the solute's
+      solvent-excluded volume (a 1.4 Å probe), which is printed with the density of the
+      fluid. Before, the solute's mass was taken out of the fluid's at the density
+      requested, which for a protein left the water about 10% too sparse. Without a
+      solute nothing changes.
 
 2026.10.21 -- Bugfix: the packed structure keeps the formal charges
     * The atoms of the packed structure lost the formal charges of the molecules (e.g.
