@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>User Guide &#8212; SEAMM Packmol Plug-in 2026.10.21 documentation</title>
+    <title>User Guide &#8212; SEAMM Packmol Plug-in 2026.12.14 documentation</title>
   
   
   
@@ -26,19 +26,19 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=c224919a" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -48,12 +48,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../_static/documentation_options.js?v=3c77f071"></script>
+    <script src="../_static/documentation_options.js?v=eca26637"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user_guide/index';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -65,7 +65,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.10.21" />
+  <meta name="docsearch:version" content="2026.12.14" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -113,7 +113,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -243,14 +243,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
   <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -296,7 +296,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   
 
   
-    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -310,7 +310,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -395,14 +395,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
   <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -485,7 +485,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">User Guide</span></li>
@@ -533,7 +533,7 @@ configuration. A source structure can be anything SMILES cannot describe well, s
 as a cluster of a lithium ion with its solvent shell. It is left unchanged.</p></li>
 </ul>
 </dd>
-<dt>Amount and as</dt><dd><p>How much of a fluid molecule there is, given in one of three ways:</p>
+<dt>Amount and as</dt><dd><p>How much of a fluid molecule there is, given in one of five ways:</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">proportion</span></code></dt><dd><p>Relative amounts of the molecules: <code class="docutils literal notranslate"><span class="pre">1</span></code> and <code class="docutils literal notranslate"><span class="pre">3</span></code> give one molecule of the first
 kind for every three of the second. Only the ratios matter. <strong>Proportions are</strong>
@@ -543,14 +543,23 @@ by weight).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">molality</span> <span class="pre">(mol/kg)</span></code></dt><dd><p>Moles per kilogram of the solvent.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">molarity</span> <span class="pre">(mol/L)</span></code></dt><dd><p>Moles per liter of the region. Not offered with <code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">using</span> <span class="pre">the</span> <span class="pre">Ideal</span> <span class="pre">Gas</span>
-<span class="pre">Law</span></code>, where the volume follows from the number of molecules.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">molarity</span> <span class="pre">(mol/L)</span></code></dt><dd><p>Moles per liter of the region outside the solute (see <a class="reference internal" href="#the-solute-s-volume">The solute’s volume</a>).
+Not offered with <code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">using</span> <span class="pre">the</span> <span class="pre">Ideal</span>
+<span class="pre">Gas</span> <span class="pre">Law</span></code>, where the volume follows from the number of molecules.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">number</span></code></dt><dd><p>Exactly this many molecules, e.g. one ligand.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">to</span> <span class="pre">neutralize</span></code></dt><dd><p>As many of this ion as cancel the charge of everything else: the solute and the
+other molecules. There is no amount to give. With <code class="docutils literal notranslate"><span class="pre">[Na+]</span></code> at <code class="docutils literal notranslate"><span class="pre">0.15</span></code> M and
+<code class="docutils literal notranslate"><span class="pre">[Cl-]</span></code> to neutralize around a protein of charge +22, there are 22 more
+chloride than sodium ions. Only one molecule can neutralize, and it must have a
+charge of the opposite sign that divides the rest’s exactly.</p>
 </dd>
 </dl>
 <p>The molecules given as proportions are the <em>solvent</em>, and there must be at least
 one. The others – typically the ions of a salt – are added to it: in proportion to
-its mass for molalities, and to the volume of the region for molarities. A solute
-has no amount; there is always one.</p>
+its mass for molalities, and to the volume outside the solute for molarities. A
+solute has no amount; there is always one.</p>
 </dd>
 </dl>
 <p>Any of the entries can be a variable, e.g. <code class="docutils literal notranslate"><span class="pre">$smiles</span></code> or <code class="docutils literal notranslate"><span class="pre">$ratio</span></code>.</p>
@@ -581,11 +590,12 @@ fluid of the given <strong>solvent thickness</strong>. In a periodic cell the la
 per side, since the neighboring images supply the rest. A periodic solute – a
 crystal cell to fill – gives the cell itself; it must be orthorhombic.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">density</span></code></dt><dd><p>The density of the whole region. The number of molecules comes first (from an
-approximate number of atoms or molecules), and the volume follows from their mass.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">density</span></code></dt><dd><p>The density of the fluid. The number of molecules comes first (from an approximate
+number of atoms or molecules), and the volume follows from their mass, plus the
+solute’s volume.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">using</span> <span class="pre">the</span> <span class="pre">Ideal</span> <span class="pre">Gas</span> <span class="pre">Law</span></code></dt><dd><p>For a gas: the temperature and pressure. The number of molecules comes first, and the
-volume follows from <span class="math notranslate nohighlight">\(PV = NkT\)</span>.</p>
+volume follows from <span class="math notranslate nohighlight">\(PV = NkT\)</span>, plus the solute’s volume.</p>
 </dd>
 </dl>
 </section>
@@ -598,10 +608,11 @@ dimensions:</p>
 molecules in the requested proportions and concentrations. With a solute, its atoms
 count toward the number of atoms but it is not one of the molecules.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">using</span> <span class="pre">the</span> <span class="pre">density</span></code></dt><dd><p>The density of the region, given its size; the solvent fills it to that density,
-with any molecules given as molarities already in it.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">using</span> <span class="pre">the</span> <span class="pre">density</span></code></dt><dd><p>The density of the fluid, given the size of the region; the fluid – the solvent and
+any ions – fills the region outside the solute to that density.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">using</span> <span class="pre">the</span> <span class="pre">Ideal</span> <span class="pre">Gas</span> <span class="pre">Law</span></code></dt><dd><p>The temperature and pressure, given the size of the region.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">using</span> <span class="pre">the</span> <span class="pre">Ideal</span> <span class="pre">Gas</span> <span class="pre">Law</span></code></dt><dd><p>The temperature and pressure, given the size of the region; the gas fills the region
+outside the solute.</p>
 </dd>
 </dl>
 <p>With <code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">from</span> <span class="pre">the</span> <span class="pre">density</span></code> or <code class="docutils literal notranslate"><span class="pre">calculated</span> <span class="pre">using</span> <span class="pre">the</span> <span class="pre">Ideal</span> <span class="pre">Gas</span> <span class="pre">Law</span></code> the
@@ -610,6 +621,18 @@ amount is one of the first two, since the density or T and P then sets the size;
 <p>Molarities with a size calculated from the density are solved for together: the volume
 depends on the mass, which includes the molecules given as molarities, whose number
 depends on the volume.</p>
+</section>
+<section id="the-solute-s-volume">
+<h3>The solute’s volume<a class="headerlink" href="#the-solute-s-volume" title="Link to this heading">#</a></h3>
+<p>The fluid fills the region <em>outside</em> the solute: the density, the molarities and the
+Ideal Gas Law all apply to that volume, so the solvent around a protein is at its own
+density rather than diluted to make the whole box, protein included, have the density.
+The solute’s volume is its <em>solvent-excluded volume</em>: the space that a probe of 1.4 Å
+radius – a water molecule – rolling over the atoms’ van der Waals spheres cannot
+reach, including the crevices between atoms. For a protein it is about 1.16 Å<sup>3</sup>
+per dalton, close to the measured partial specific volume; the van der Waals spheres
+alone give about 0.89 and would leave the solvent too much room. It is counted on a grid
+in about a second for a protein of 5000 atoms, to about 2%.</p>
 </section>
 </section>
 <section id="forcefields">
@@ -640,20 +663,24 @@ a table of the molecules. For each it gives</p>
 composition, in percent by number of molecules (<code class="docutils literal notranslate"><span class="pre">%</span></code>) or by mass (<code class="docutils literal notranslate"><span class="pre">wt%</span></code>); for the
 other molecules their molarity (<code class="docutils literal notranslate"><span class="pre">M</span></code>) or molality (<code class="docutils literal notranslate"><span class="pre">mol/kg</span></code>);</p></li>
 <li><p>the number of molecules;</p></li>
-<li><p>the molarity – moles per liter of the whole region, solute included;</p></li>
+<li><p>the molarity – moles per liter of the region outside the solute;</p></li>
 <li><p>when there are molecules besides the solvent, their molality, per kilogram of solvent.</p></li>
 </ul>
 <p>Since the numbers of molecules are whole, the actual amounts differ a little from the
 requested ones, the more so the fewer molecules there are. Last come the total number of
-atoms and the density.</p>
+atoms and the density of the whole region; with a solute also its volume and the
+density of the fluid around it; and how many ions were added to neutralize the rest.</p>
 </section>
 <section id="tips">
 <h2>Tips<a class="headerlink" href="#tips" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Neutral cells.</strong> For ions, make sure the amounts give a neutral cell: the same
 molarity or molality for <code class="docutils literal notranslate"><span class="pre">[Li+]</span></code> and <code class="docutils literal notranslate"><span class="pre">F[P-](F)(F)(F)(F)F</span></code>, or twice as much
-<code class="docutils literal notranslate"><span class="pre">[Li+]</span></code> as of a dianion. The packed structure’s charge is the sum of the molecules’
-charges.</p></li>
+<code class="docutils literal notranslate"><span class="pre">[Li+]</span></code> as of a dianion – or give one of the ions as <code class="docutils literal notranslate"><span class="pre">to</span> <span class="pre">neutralize</span></code>. The packed
+structure’s charge is the sum of the molecules’ charges.</p></li>
+<li><p><strong>Charged solutes from files.</strong> A structure read from a PDB file usually has no
+charge, even when it is a charged protein, and then nothing is added to neutralize
+it: the step warns about this. Set the solute’s charge before solvating it.</p></li>
 <li><p><strong>Dense or crowded systems.</strong> Packmol keeps atoms of different molecules at least
 2 Å apart. Near or above the liquid density, especially with large molecules, it may
 take long or fail to converge. Pack at a somewhat lower density and let a
@@ -720,7 +747,7 @@ package for building initial configurations for molecular dynamics simulations.
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -736,6 +763,7 @@ package for building initial configurations for molecular dynamics simulations.
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-region">The region</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#how-big-is-it">How big is it?</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#how-much-fluid">How much fluid?</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-solute-s-volume">The solute’s volume</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#forcefields">Forcefields</a></li>
@@ -769,8 +797,8 @@ package for building initial configurations for molecular dynamics simulations.
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -782,7 +810,7 @@ package for building initial configurations for molecular dynamics simulations.
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
